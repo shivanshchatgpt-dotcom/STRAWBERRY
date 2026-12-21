@@ -229,6 +229,11 @@ fn notify(summary: &str, body: &str) {
 
 /// Classify → popup → save text capture.
 fn handle_capture(text: String) {
+    let decision = PRIVACY.evaluate(&text);
+    if decision.is_blocked() {
+        eprintln!("Clipboard capture skipped: {}", decision.summary());
+        return;
+    }
     let kind = classify(&text);
     println!(
         "📋 Copied [{}] {} chars — showing popup…",
@@ -238,18 +243,22 @@ fn handle_capture(text: String) {
     show_popup(kind, text);
 }
 
-/// Image copied → OCR → popup → save on action click.
+/// Analyze clipboard image layout, then request explicit save consent.
 fn handle_image_capture(img: clip::ClipboardImage) {
     println!(
-        "🖼️ Image copied ({}x{} px, {} bytes) — running OCR…",
+        "🖼️ Image copied ({}x{} px, {} bytes) — analyzing layout…",
         img.width,
         img.height,
         img.rgba_bytes.len()
     );
 
     let ocr = core_ocr::ocr_image_rgba(img.width, img.height, &img.rgba_bytes);
-    println!("🔍 OCR completed (confidence: {}%, is_diagram: {})", ocr.confidence_pct, ocr.is_diagram);
+    println!("Image layout analysis complete (diagram: {})", ocr.is_diagram);
 
+    if let Err(reason) = validate_image_privacy(&ocr) {
+        eprintln!("Image capture skipped: {reason}");
+        return;
+    }
     show_image_popup(img, ocr);
 }
 
@@ -298,12 +307,9 @@ fn classify(text: &str) -> &'static str {
 /// Show text popup.
 fn show_popup(kind: &'static str, text: String) {
     std::thread::spawn(move || {
-        let preview: String = text
-            .chars()
-            .take(80)
-            .map(|c| if c == '\n' { ' ' } else { c })
-            .collect();
-        let body = format!("Add this {kind} to Strawberry?\n“{preview}…”");
+        // Desktop notifications can appear on a lock screen or in history.
+        // Keep the clipboard content out of notification payloads.
+        let body = format!("Save this {kind} capture to Strawberry?");
 
         match notify_rust::Notification::new()
             .summary("🍓 Strawberry")
@@ -314,7 +320,7 @@ fn show_popup(kind: &'static str, text: String) {
         {
             Ok(handle) => {
                 handle.wait_for_action(|action| {
-                    if action == "save" || action == "__default" {
+                    if action == "save" {
                         match save_capture(kind, &text) {
                             Ok(path) => {
                                 println!("✅ Saved → {}", path.display());
@@ -332,39 +338,38 @@ fn show_popup(kind: &'static str, text: String) {
                 });
             }
             Err(e) => {
-                eprintln!("⚠️ Popup unavailable ({e}) — auto-saving instead");
-                let _ = save_capture(kind, &text);
+                eprintln!("Clipboard notification unavailable ({e}); capture discarded.");
             }
         }
     });
 }
 
-/// Show image popup asking user if they want to save image + OCR text.
+/// Ask for explicit permission to store the original image.
 fn show_image_popup(img: clip::ClipboardImage, ocr: core_ocr::OcrResult) {
     std::thread::spawn(move || {
-        let preview: String = ocr.extracted_text
-            .chars()
-            .take(90)
-            .map(|c| if c == '\n' { ' ' } else { c })
-            .collect();
-        let body = format!("Image copied ({}x{} px)\nOCR: “{}…”", img.width, img.height, preview);
+        // The current layout extractor is not reliable character recognition.
+        // Make clear that the original pixels, not a sanitized image, are saved.
+        let body = format!(
+            "Image copied ({}x{} px). The original image will be saved. Check it for sensitive information first.",
+            img.width, img.height
+        );
 
         match notify_rust::Notification::new()
-            .summary("🍓 Save Image & OCR to Strawberry?")
+            .summary("🍓 Save image to Strawberry?")
             .body(&body)
-            .action("save", "🍓 Save Image & OCR")
+            .action("save", "Save original image")
             .timeout(notify_rust::Timeout::Milliseconds(9000))
             .show()
         {
             Ok(handle) => {
                 handle.wait_for_action(|action| {
-                    if action == "save" || action == "__default" {
+                    if action == "save" {
                         match save_image_capture(&img, &ocr) {
                             Ok((img_path, chat_id)) => {
                                 println!("✅ Saved Image → {} (DB: {})", img_path.display(), chat_id);
                                 let _ = notify_rust::Notification::new()
                                     .summary("🍓 Strawberry")
-                                    .body(&format!("Saved Image & OCR!\n{}", img_path.display()))
+                                    .body("Image saved to Strawberry.")
                                     .timeout(notify_rust::Timeout::Milliseconds(3000))
                                     .show();
                             }
@@ -376,8 +381,7 @@ fn show_image_popup(img: clip::ClipboardImage, ocr: core_ocr::OcrResult) {
                 });
             }
             Err(e) => {
-                eprintln!("⚠️ Popup unavailable ({e}) — auto-saving image");
-                let _ = save_image_capture(&img, &ocr);
+                eprintln!("Image notification unavailable ({e}); capture discarded.");
             }
         }
     });
@@ -450,26 +454,22 @@ fn save_capture(kind: &str, text: &str) -> Result<std::path::PathBuf, String> {
 }
 
 
-/// Persist image raw bytes in `~/.strawberry/captures/` and store OCR text into SQLite.
+/// An image cannot be made safe by redacting its extracted text alone.
+fn validate_image_privacy(ocr: &core_ocr::OcrResult) -> Result<(), String> {
+    let decision = PRIVACY.evaluate(&ocr.extracted_text);
+    if !decision.is_allowed() {
+        return Err(format!("Image rejected by privacy policy: {}", decision.summary()));
+    }
+    Ok(())
+}
+
+/// Persist an explicitly approved image and its extracted layout in app data.
 fn save_image_capture(
     img: &clip::ClipboardImage,
     ocr: &core_ocr::OcrResult,
 ) -> Result<(std::path::PathBuf, String), String> {
-    // ── PRIVACY SCREENING on OCR text ──────────────────────────────────
-    let decision = PRIVACY.evaluate(&ocr.extracted_text);
-    let effective_ocr = if decision.is_blocked() {
-        println!(
-            "🔒 Image OCR text blocked ({}) — not persisted",
-            decision.summary()
-        );
-        // Still save the image, but the OCR text is suppressed.
-        String::new()
-    } else if decision.needs_redaction() {
-        println!("🔒 Redacting {} span(s) in OCR text", decision.matches);
-        PRIVACY.redact(&ocr.extracted_text)
-    } else {
-        ocr.extracted_text.clone()
-    };
+    // Recheck at the persistence boundary, before creating directories or files.
+    validate_image_privacy(ocr)?;
 
     let dir = db::app_data_dir().join("captures");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -493,7 +493,7 @@ fn save_image_capture(
         img.width,
         img.height,
         img_path.display(),
-        effective_ocr
+        ocr.extracted_text
     );
 
     let kind = if ocr.is_diagram { "diagram" } else { "image" };
@@ -540,6 +540,71 @@ mod tests {
         // PNG header check: magic bytes 0x89 'P' 'N' 'G'
         assert_eq!(&bytes[0..4], &[0x89, b'P', b'N', b'G']);
         let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn image_privacy_rejects_blocked_and_redactable_text() {
+        let secret = "-----BEGIN PRIVATE KEY-----";
+        // The policy blocks short secrets and redacts longer notes. Neither
+        // action is sufficient to sanitize an image's original pixels.
+        let texts = [
+            secret.to_string(),
+            format!("{} {secret}", "ordinary note ".repeat(80)),
+        ];
+        assert!(super::PRIVACY.evaluate(&texts[0]).is_blocked());
+        assert!(super::PRIVACY.evaluate(&texts[1]).needs_redaction());
+
+        for extracted_text in texts {
+            let ocr = strawberry_core::ocr::OcrResult {
+                extracted_text,
+                is_diagram: false,
+                width: 1,
+                height: 1,
+                confidence_pct: 100,
+            };
+            assert!(super::validate_image_privacy(&ocr).is_err());
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn rejected_image_does_not_create_capture_files() {
+        let _guard = super::db::test_env::lock();
+        let dir = std::env::temp_dir().join(format!(
+            "strawberry-image-privacy-{}-{}",
+            std::process::id(),
+            super::SystemTime::now().duration_since(super::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let previous = std::env::var_os("XDG_DATA_HOME");
+        std::env::set_var("XDG_DATA_HOME", &dir);
+
+        let image = super::clip::ClipboardImage {
+            width: 1,
+            height: 1,
+            rgba_bytes: vec![255; 4],
+            png_bytes: None,
+        };
+        let ocr = strawberry_core::ocr::OcrResult {
+            extracted_text: "-----BEGIN PRIVATE KEY-----".into(),
+            is_diagram: false,
+            width: 1,
+            height: 1,
+            confidence_pct: 100,
+        };
+        let result = super::save_image_capture(&image, &ocr);
+
+        // Restore the environment before assertions and clean up even if the
+        // implementation regresses and unexpectedly creates files.
+        match previous {
+            Some(value) => std::env::set_var("XDG_DATA_HOME", value),
+            None => std::env::remove_var("XDG_DATA_HOME"),
+        }
+        let wrote_files = dir.exists();
+        if wrote_files {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+        assert!(result.is_err());
+        assert!(!wrote_files, "a rejected image must not create files or a database");
     }
 
     #[test]
