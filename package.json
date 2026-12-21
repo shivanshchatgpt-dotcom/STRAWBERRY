@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "icons": "python3 scripts/generate_icons.py",
-    "check:ts": "tsc --noEmit"
+    "check:ts": "tsc --noEmit",
+    "test:calendar": "node --experimental-strip-types --test tests/calendar.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.3",

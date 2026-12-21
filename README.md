@@ -11,13 +11,25 @@ scattered notes and conversations.
 
 | Feature | Purpose |
 | --- | --- |
-| Workspace snapshots | Record applications, browser context, and working directories for later review or restoration. |
-| Context recall | Reconstruct recent work and find related notes. |
+| Workspace | Review projects, recent changes, saved sessions, and workspace restoration in one place. |
 | Knowledge tree | Organize and search saved conversations, notes, code, and extracted artifacts. |
 | Clipboard inbox | Classify copied text and images, then index captures in the local database. |
 | Screen memory | Capture and index visual context with configurable filtering. |
-| Planner | Manage habits, focus sessions, tasks, and calendar events. |
+| Planner | Manage calendar events, rolling agendas, habits, focus sessions, and scheduled tasks. |
 | Optional intelligence | Configure local Ollama or an external OpenAI-compatible provider. |
+
+## Interface organization
+
+- **Dashboard** — daily overview and quick actions.
+- **Knowledge** — saved conversations, captures, screen memory, memory library,
+  ambient context, and the knowledge graph.
+- **Workspace** — project context, saved sessions, documents, and story export.
+- **Planner** — one calendar with month, week, day, and two- or seven-day agenda
+  views, alongside habits and focus sessions.
+- **System** — automation controls, system health, and local storage details.
+
+The unified calendar uses the existing event records and reminder settings.
+Workspace recovery uses the existing saved sessions; no data migration is required.
 
 ## Architecture
 
@@ -73,6 +85,7 @@ the daemon with sensitive material on your clipboard.
 
 ```bash
 npm run check:ts
+npm run test:calendar  # Node.js 22.6 or later
 cargo test --manifest-path strawberry-core/Cargo.toml
 cargo test --manifest-path capture-daemon/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml

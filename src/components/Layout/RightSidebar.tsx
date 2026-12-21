@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import type { planner } from "../../lib/api";
 import { ChartsRailPanel } from "./ChartsRailPanel";
+import { localDateKey } from "../../lib/calendar";
 
 /**
  * 🍓 Right rail — real working widgets, no mock data.
@@ -35,15 +36,15 @@ function pickIcon(name: string, stored: string | null): string {
   return ICONS[Math.abs(name.length) % ICONS.length];
 }
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => localDateKey(new Date());
 
 function computeStreak(dates: string[]): number {
   if (!dates || dates.length === 0) return 0;
   const set = new Set(dates);
   const d = new Date();
-  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  if (!set.has(localDateKey(d))) d.setDate(d.getDate() - 1);
   let n = 0;
-  while (set.has(d.toISOString().slice(0, 10))) {
+  while (set.has(localDateKey(d))) {
     n += 1;
     d.setDate(d.getDate() - 1);
   }

@@ -226,7 +226,7 @@ export function PreviousWorkPanel() {
     <div className="planner-body">
       <section className="panel pad freeze-hero" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
-          <div className="section-label" style={{ fontSize: 16, fontWeight: 700 }}>🍓 Previous Work (Workspace Resume v0.1)</div>
+          <div className="section-label" style={{ fontSize: 16, fontWeight: 700 }}>Saved workspace sessions</div>
           <p className="meta-line" style={{ marginTop: 4 }}>
             Freeze Linux development sessions — VS Code, terminal working directories, Chrome/Firefox URLs, and window geometry.
           </p>

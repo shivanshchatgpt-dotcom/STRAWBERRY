@@ -6,8 +6,6 @@ import { HomeView } from "./components/Home/HomeView";
 import { BrowserView } from "./components/Browser/BrowserView";
 import { ChatReaderView } from "./components/ChatReader/ChatReaderView";
 import { SearchResultsView } from "./components/Search/SearchResultsView";
-import { DialogsHost } from "./components/Dialogs/DialogsHost";
-import { ToastHost } from "./components/Toast/ToastHost";
 
 export default function App() {
   const loadRoots = useAppStore((s) => s.loadRoots);
@@ -67,8 +65,6 @@ export default function App() {
   return (
     <AppLayout>
       {content}
-      <DialogsHost />
-      <ToastHost />
     </AppLayout>
   );
 }

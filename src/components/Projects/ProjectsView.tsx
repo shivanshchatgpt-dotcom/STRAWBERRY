@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { PreviousWorkPanel } from "../Planner/PreviousWorkPanel";
 import type {
   IntelligentResumeData,
   ProjectBrainData,
@@ -41,6 +42,25 @@ const fmtSince = (iso: string) => {
 };
 
 export function ProjectsView() {
+  const [section, setSection] = useState<"overview" | "sessions">("overview");
+  return (
+    <div className="content dashboard">
+      <header className="page-head">
+        <div>
+          <h1 className="dash-title">Workspace</h1>
+          <p className="meta-line">Project context and saved workspace sessions</p>
+        </div>
+        <nav className="nav-tabs" aria-label="Workspace sections">
+          <button className={`nav-tab${section === "overview" ? " active" : ""}`} aria-pressed={section === "overview"} onClick={() => setSection("overview")}>Projects</button>
+          <button className={`nav-tab${section === "sessions" ? " active" : ""}`} aria-pressed={section === "sessions"} onClick={() => setSection("sessions")}>Saved Sessions</button>
+        </nav>
+      </header>
+      {section === "overview" ? <ProjectOverview /> : <PreviousWorkPanel />}
+    </div>
+  );
+}
+
+function ProjectOverview() {
   const [brain, setBrain] = useState<ProjectBrainData | null>(null);
   const [resume, setResume] = useState<IntelligentResumeData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,12 +89,12 @@ export function ProjectsView() {
   }, [refresh]);
 
   return (
-    <div className="content dashboard">
+    <div className="workspace-overview">
       <header className="dash-head">
         <div>
-          <h1 className="dash-title">🌳 Projects</h1>
+          <h2 className="section-label">Project overview</h2>
           <div className="meta-line">
-            Project Brain · What Changed · Intelligent Resume — all deterministic
+            Recent work, changes, and suggested next actions
           </div>
         </div>
         <button className="btn" onClick={() => void refresh()} disabled={busy}>
@@ -114,7 +134,7 @@ export function ProjectsView() {
         <section className="panel">
           <p className="text-dim" style={{ fontSize: 13 }}>
             No projects have been detected yet. Create a workspace snapshot
-            using Freeze Now to identify projects from VS Code folders and terminal working directories.
+            in Saved Sessions using Freeze Now to identify projects from VS Code folders and terminal working directories.
           </p>
         </section>
       )}

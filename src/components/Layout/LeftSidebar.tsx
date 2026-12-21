@@ -1,86 +1,114 @@
+import { useEffect, useState } from "react";
 import type { View } from "./viewTypes";
 
-/**
- * 🍓 Left rail — project's real navigation with enlarged widgets.
- * Uniform sizing matching right panel density.
- */
+interface NavItem {
+  id: View;
+  icon: string;
+  label: string;
+  hint: string;
+}
 
-const NAV: Array<{ id: View; icon: string; label: string; hint: string }> = [
-  { id: "dashboard", icon: "▦", label: "Dashboard",   hint: "Daily cockpit — Ctrl+1" },
-  { id: "progress",  icon: "🌳", label: "Knowledge",  hint: "Saved chats tree — Ctrl+2" },
-  { id: "system_scan", icon: "📺", label: "Screens",  hint: "Screen memory — Ctrl+3" },
-  { id: "outbox",    icon: "📥", label: "Inbox",      hint: "Captured items — Ctrl+4" },
-  { id: "calendar",  icon: "📅", label: "Calendar",   hint: "Advanced calendar" },
-  { id: "ambient",   icon: "🧠", label: "Ambient",    hint: "Ambient memory" },
-  { id: "projects",  icon: "🌳", label: "Projects",   hint: "Project Brain · What Changed · Resume" },
-  { id: "ghost",     icon: "👻", label: "Ghost",      hint: "Knowledge graph" },
-  { id: "autonomy",  icon: "🤖", label: "Autonomy",   hint: "Runtime control" },
-  { id: "health",    icon: "🩺", label: "Health Lens", hint: "Disk & cache scan" },
-  { id: "story",     icon: "📖", label: "My Story",   hint: "Export narrative" },
-  { id: "database",  icon: "🗄️", label: "Database",   hint: "Everything saved — live counts" },
-  { id: "docx",      icon: "📄", label: "DOCX",        hint: "Offline paste-to-blocks document workspace" },
-  { id: "memory",    icon: "🧠", label: "Memory",     hint: "Generic memory — search, timeline, relationships" },
+const DASHBOARD: NavItem = { id: "dashboard", icon: "▦", label: "Dashboard", hint: "Daily overview — Ctrl+1" };
+const PLANNER: NavItem = { id: "planner", icon: "📅", label: "Planner", hint: "Calendar, habits, and focus — Ctrl+5" };
+
+const GROUPS: { label: string; icon: string; items: NavItem[] }[] = [
+  {
+    label: "Knowledge",
+    icon: "📚",
+    items: [
+      { id: "progress", icon: "🌳", label: "Saved Knowledge", hint: "Saved conversations and notes — Ctrl+2" },
+      { id: "outbox", icon: "📥", label: "Capture Inbox", hint: "Captured items — Ctrl+4" },
+      { id: "system_scan", icon: "📺", label: "Screen Memory", hint: "Screen captures — Ctrl+3" },
+      { id: "memory", icon: "🧠", label: "Memory Library", hint: "Search, timeline, and relationships" },
+      { id: "ambient", icon: "◉", label: "Ambient Memory", hint: "Background context collection" },
+      { id: "ghost", icon: "◇", label: "Knowledge Graph", hint: "Explore relationships between saved items" },
+    ],
+  },
+  {
+    label: "Workspace",
+    icon: "💼",
+    items: [
+      { id: "projects", icon: "🌿", label: "Projects & Sessions", hint: "Project context and workspace restoration" },
+      { id: "docx", icon: "📄", label: "Documents", hint: "Local document workspace" },
+      { id: "story", icon: "📖", label: "Story Export", hint: "Export an activity narrative" },
+    ],
+  },
+  {
+    label: "System",
+    icon: "⚙",
+    items: [
+      { id: "autonomy", icon: "◈", label: "Autonomy", hint: "Automation and runtime control" },
+      { id: "health", icon: "🩺", label: "System Health", hint: "Disk and cache inspection" },
+      { id: "database", icon: "🗄️", label: "Local Database", hint: "Storage details and record counts" },
+    ],
+  },
 ];
 
 export function LeftSidebar({
   active,
   onNavigate,
 }: {
-  view?: View;
   active: View;
   onNavigate: (v: View) => void;
 }) {
+  const selected = active === "calendar" ? "planner" : active.startsWith("memory_") ? "memory" : active;
+  const activeGroup = GROUPS.find((group) => group.items.some((item) => item.id === selected))?.label ?? null;
+  const [expanded, setExpanded] = useState<string | null>(activeGroup);
+
+  useEffect(() => {
+    setExpanded(activeGroup);
+  }, [activeGroup]);
+
+  const renderItem = (item: NavItem) => (
+    <button
+      key={item.id}
+      className={`rail-nav${selected === item.id ? " active" : ""}`}
+      aria-current={selected === item.id ? "page" : undefined}
+      onClick={() => onNavigate(item.id)}
+      title={item.hint}
+    >
+      <span className="rail-nav-icon" aria-hidden>{item.icon}</span>
+      <span className="rail-nav-label">{item.label}</span>
+    </button>
+  );
+
+  const renderGroup = (group: typeof GROUPS[number]) => {
+    const isOpen = expanded === group.label;
+    const isActive = activeGroup === group.label;
+    const id = `navigation-${group.label.toLowerCase()}`;
+    return (
+      <div className="rail-nav-group" key={group.label}>
+        <button
+          className={`rail-nav rail-group-toggle${isActive && !isOpen ? " active" : ""}`}
+          aria-expanded={isOpen}
+          aria-controls={id}
+          onClick={() => setExpanded(isOpen ? null : group.label)}
+        >
+          <span className="rail-nav-icon" aria-hidden>{group.icon}</span>
+          <span className="rail-nav-label">{group.label}</span>
+          <span className="rail-group-chevron" aria-hidden>{isOpen ? "⌄" : "›"}</span>
+        </button>
+        <div className="rail-group-items" id={id} hidden={!isOpen}>
+          {group.items.map(renderItem)}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <aside className="left-rail" aria-label="Main navigation">
-      <div className="left-rail-top">
-        <button
-          className="left-brand"
-          onClick={() => onNavigate("dashboard")}
-          title="Strawberry — Dashboard (Ctrl+1)"
-          aria-label="Strawberry dashboard"
-        >
-          <span className="left-brand-emoji" aria-hidden>🍓</span>
-          <span className="left-brand-name">Strawberry</span>
-          <span className="left-brand-burger" aria-hidden>≡</span>
-        </button>
-      </div>
-
-      <div className="left-rail-inner">
-        {NAV.map((n) => {
-          const isActive = n.id === active;
-          return (
-            <button
-              key={n.id}
-              className={`rail-nav${isActive ? " active" : ""}`}
-              onClick={() => onNavigate(n.id)}
-              title={n.hint}
-            >
-              <span className="rail-nav-icon" aria-hidden>{n.icon}</span>
-              <span className="rail-nav-label">{n.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
+      <nav className="left-rail-inner" aria-label="Application sections">
+        {renderItem(DASHBOARD)}
+        {renderGroup(GROUPS[0])}
+        {renderGroup(GROUPS[1])}
+        {renderItem(PLANNER)}
+        {renderGroup(GROUPS[2])}
+      </nav>
       <div className="left-rail-bottom">
-        <button
-          className={`rail-nav rail-nav-settings${active === "settings" ? " active" : ""}`}
-          onClick={() => onNavigate("settings")}
-          title="Settings"
-        >
+        <button className="rail-nav rail-nav-settings" onClick={() => onNavigate("settings")} title="Settings">
           <span className="rail-nav-icon" aria-hidden>⚙</span>
           <span className="rail-nav-label">Settings</span>
         </button>
-        <div className="left-rail-foot" title="Strawberry v1.0.0">
-          <span className="left-foot-brand">
-            <span className="left-foot-emoji" aria-hidden>🍓</span>
-            <span className="left-foot-text">
-              <strong>Strawberry</strong>
-              <small>v 1.0.0</small>
-            </span>
-            <span className="left-foot-caret" aria-hidden>⌄</span>
-          </span>
-        </div>
       </div>
     </aside>
   );

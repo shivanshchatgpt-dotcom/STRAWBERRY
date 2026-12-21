@@ -6,7 +6,6 @@ import { DashboardView } from "../Dashboard/DashboardView";
 import { ScreensView } from "../Screens/ScreensView";
 import { InboxView } from "../Inbox/InboxView";
 import { PlannerView } from "../Planner/PlannerView";
-import { CalendarView } from "../Calendar/CalendarView";
 import { AmbientMemoryView } from "../AmbientMemory/AmbientMemoryView";
 import { GhostPanel } from "../Ghost/GhostPanel";
 import { AutonomyPanel } from "../Autonomy/AutonomyPanel";
@@ -18,25 +17,13 @@ import { ProjectsView } from "../Projects/ProjectsView";
 import { MemoryPanel } from "../Memory/MemoryPanel";
 import { LeftSidebar } from "./LeftSidebar";
 import { RightSidebar } from "./RightSidebar";
+import { DialogsHost } from "../Dialogs/DialogsHost";
+import { ToastHost } from "../Toast/ToastHost";
 import { WellnessOverlayHost } from "../Wellness/WellnessOverlayHost";
 import strawberryIcon from "../../assets/strawberry-icon.png";
 import type { View } from "./viewTypes";
 
-/**
- * 🍓 AppLayout — 3-window shell with a fixed background image.
- *
- *   ┌────────────────────────────────────────────┐
- *   │ topbar (brand · search · actions)          │
- *   ├──────────┬───────────────────┬────────────┤
- *   │ left     │ center             │ right      │
- *   │ nav rail │ real working       │ habits +   │
- *   │          │ project widgets    │ calendar   │
- *   └──────────┴───────────────────┴────────────┘
- *
- * The center pane renders the project's real working components
- * (ResumeBanner, ContextRecall, Wellness, Alpha Hunter, briefing,
- * todos, habits, charts, health lens, story export) — not mock widgets.
- */
+/** Application shell with grouped navigation and shared dialogs. */
 export function AppLayout({ children }: { children: ReactNode }) {
   const openDialog = useAppStore((s) => s.openDialog);
   const currentRootId = useAppStore((s) => s.currentRootId);
@@ -46,26 +33,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const clearSearch = useAppStore((s) => s.clearSearch);
 
   const [view, setView] = useState<View>("dashboard");
+  const [memoryRequest, setMemoryRequest] = useState<{ id: string } | null>(null);
   const inDetailView = Boolean(currentRootId) || Boolean(currentChatId) || searchResults !== null;
 
-  // Global hook so other panels (e.g. DOCX BlockLinkPanel) can open a
-  // specific memory in the Memory view. Sets a window flag the
-  // MemoryPanel picks up on mount.
+  // Store the requested memory before routing so newly mounted panels receive it.
   useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).__strawberry_open_memory = (memoryId: string) => {
-      window.dispatchEvent(
-        new CustomEvent("strawberry:open-memory", { detail: { memoryId } })
-      );
+    const w = window as Window & { __strawberry_open_memory?: (id: string) => void };
+    w.__strawberry_open_memory = (id) => {
+      goHome();
+      setMemoryRequest({ id });
       setView("memory");
     };
-    return () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (window as any).__strawberry_open_memory;
-    };
-  }, []);
+    return () => { delete w.__strawberry_open_memory; };
+  }, [goHome]);
 
   const navigate = (v: View) => {
+    if (v !== "settings") setMemoryRequest(null);
     if (v === "dashboard") {
       clearSearch();
       goHome();
@@ -76,11 +59,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
       openDialog({ kind: "settings" });
       return;
     }
-    // All "memory_*" sub-views map to the MemoryPanel — the panel
-    // owns its own sub-navigation. Clicking any of them should focus
-    // the relevant sub-section.
+    // Leave the knowledge browser when switching to another main section.
     clearSearch();
-    setView(v);
+    if (v !== "progress") goHome();
+    setView(v === "calendar" ? "planner" : v);
   };
 
   // Keyboard: Ctrl/Cmd+1..5 for the first five views.
@@ -92,7 +74,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         "2": "progress",
         "3": "system_scan",
         "4": "outbox",
-        "5": "calendar",
+        "5": "planner",
       };
       const v = map[e.key];
       if (v) {
@@ -123,7 +105,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     if (inDetailView) return children;
     switch (view) {
       case "system_scan": return <ScreensView />;
-      case "calendar":    return <CalendarView />;
+      case "calendar":    return <PlannerView />;
       case "outbox":      return <InboxView />;
       case "planner":     return <PlannerView />;
       case "ambient":     return <AmbientMemoryView />;
@@ -134,7 +116,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       case "database":    return <DatabaseView />;
       case "docx":        return <DocxView />;
       case "projects":    return <ProjectsView />;
-      case "memory":      return <MemoryPanel />;
+      case "memory":      return <MemoryPanel openRequest={memoryRequest} />;
       case "memory_search":      return <MemoryPanel />;
       case "memory_detail":      return <MemoryPanel />;
       case "memory_create":      return <MemoryPanel />;
@@ -193,10 +175,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </header>
 
       <div className="main-area">
-        <LeftSidebar active={view} onNavigate={navigate} />
+        <LeftSidebar active={inDetailView ? "progress" : view} onNavigate={navigate} />
         <main className="center-pane">{centerView}</main>
         <RightSidebar />
       </div>
+      <DialogsHost />
+      <ToastHost />
     </div>
   );
 }
