@@ -4,6 +4,8 @@ import { api } from "../../lib/api";
 import type { planner } from "../../lib/api";
 import type { CalendarEvent, CalendarEventInput, EventReminder } from "../../lib/types";
 import { useAppStore } from "../../store/appStore";
+import { addDays, localDateKey as dstr, getCalendarRange, calendarPeriodDays } from "../../lib/calendar";
+import type { CalendarViewMode as ViewMode } from "../../lib/calendar";
 
 /**
  * 📅 Calendar — month / week / day views over the local `events` table,
@@ -49,18 +51,8 @@ const todoColor = (t: planner.Todo) =>
 // ─── date helpers ───────────────────────────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const dstr = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const tstr = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const sameDay = (a: Date, b: Date) => dstr(a) === dstr(b);
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const startOfWeek = (d: Date) => addDays(startOfDay(d), -((d.getDay() + 6) % 7)); // Monday-start
-
-function addDays(d: Date, n: number) {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
 function addMonths(d: Date, n: number) {
   const x = new Date(d);
   const day = x.getDate();
@@ -230,7 +222,7 @@ function EventDialog({
   const [recurrenceEnd, setRecurrenceEnd] = useState(
     ev?.recurrenceEnd && ev.recurrenceEnd.length >= 10 ? ev.recurrenceEnd.slice(0, 10) : "",
   );
-  const [remindersText, setRemindersText] = useState("");
+  const [remindersText, setRemindersText] = useState(ev ? "" : "15, 60");
   const [remindersDirty, setRemindersDirty] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -573,7 +565,13 @@ function EventDialog({
 
 // ─── main view ──────────────────────────────────────────────────────────────
 
-type ViewMode = "month" | "week" | "day";
+const VIEW_LABELS: Record<ViewMode, string> = {
+  month: "Month",
+  week: "Week",
+  day: "Day",
+  agenda2: "2-Day Agenda",
+  agenda7: "7-Day Agenda",
+};
 
 const CAL_REM_PREFIX = "CAL_REM:";
 
@@ -587,7 +585,7 @@ function loadFiredReminderKeys(): Set<string> {
   }
 }
 
-export function CalendarView() {
+export function CalendarView({ embedded = false }: { embedded?: boolean } = {}) {
   const showToast = useAppStore((s) => s.showToast);
   const [viewMode, setViewMode] = useState<ViewMode>("month");
   const [anchor, setAnchor] = useState(() => new Date());
@@ -710,31 +708,7 @@ export function CalendarView() {
 
   // ── visible range + occurrence expansion ──
 
-  const anchorKey = dstr(anchor);
-  const view = useMemo(() => {
-    const a = new Date(anchor);
-    if (viewMode === "month") {
-      const first = new Date(a.getFullYear(), a.getMonth(), 1);
-      const gridStart = startOfWeek(first);
-      return {
-        start: gridStart,
-        end: addDays(gridStart, 43),
-        cells: Array.from({ length: 42 }, (_, i) => addDays(gridStart, i)),
-        days: [] as Date[],
-      };
-    }
-    if (viewMode === "week") {
-      const ws = startOfWeek(a);
-      return {
-        start: ws,
-        end: addDays(ws, 7),
-        cells: [] as Date[],
-        days: Array.from({ length: 7 }, (_, i) => addDays(ws, i)),
-      };
-    }
-    const d = startOfDay(a);
-    return { start: d, end: addDays(d, 1), cells: [] as Date[], days: [d] };
-  }, [viewMode, anchorKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = useMemo(() => getCalendarRange(anchor, viewMode), [anchor, viewMode]);
 
   const occurrences = useMemo(() => {
     const list: Occ[] = [];
@@ -758,21 +732,22 @@ export function CalendarView() {
 
   // ── navigation ──
 
+  const periodDays = calendarPeriodDays(viewMode);
   const prev = () =>
     setAnchor((a) =>
-      viewMode === "month" ? addMonths(a, -1) : addDays(a, viewMode === "week" ? -7 : -1),
+      viewMode === "month" ? addMonths(a, -1) : addDays(a, -periodDays),
     );
   const next = () =>
     setAnchor((a) =>
-      viewMode === "month" ? addMonths(a, 1) : addDays(a, viewMode === "week" ? 7 : 1),
+      viewMode === "month" ? addMonths(a, 1) : addDays(a, periodDays),
     );
   const goToday = () => setAnchor(new Date());
 
   const title =
     viewMode === "month"
       ? anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" })
-      : viewMode === "week"
-        ? `${view.days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${view.days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
+      : viewMode !== "day"
+        ? `${view.days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${view.days[view.days.length - 1].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
         : anchor.toLocaleDateString(undefined, {
             weekday: "long",
             month: "long",
@@ -911,10 +886,10 @@ export function CalendarView() {
   // ── render ──
 
   return (
-    <div className="content">
+    <div className={embedded ? "calendar-embedded" : "content"}>
       <div className="page-head">
         <div>
-          <div className="dash-title">📅 Calendar</div>
+          {!embedded && <h1 className="dash-title">Calendar</h1>}
           <div className="meta-line">
             {loading
               ? "Loading events…"
@@ -925,13 +900,14 @@ export function CalendarView() {
 
       <div className="cal-toolbar">
         <div className="nav-tabs">
-          {(["month", "week", "day"] as ViewMode[]).map((m) => (
+          {(Object.keys(VIEW_LABELS) as ViewMode[]).map((m) => (
             <button
               key={m}
               className={`nav-tab${viewMode === m ? " active" : ""}`}
+              aria-pressed={viewMode === m}
               onClick={() => setViewMode(m)}
             >
-              {m === "month" ? "Month" : m === "week" ? "Week" : "Day"}
+              {VIEW_LABELS[m]}
             </button>
           ))}
         </div>
@@ -1123,6 +1099,37 @@ export function CalendarView() {
             </div>
           </div>
         </div>
+      )}
+
+      {(viewMode === "agenda2" || viewMode === "agenda7") && (
+        <section className="calendar-agenda panel pad" aria-label="Upcoming events and tasks">
+          {view.days.map((day) => {
+            const dayOccs = occsOnDay(day);
+            const dayTodos = todosOnDay(day);
+            return (
+              <section className="calendar-agenda-day" key={dstr(day)}>
+                <h3>{day.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</h3>
+                {dayOccs.length === 0 && dayTodos.length === 0 && (
+                  <p className="meta-line">No events or tasks scheduled.</p>
+                )}
+                {dayOccs.map((occ) => (
+                  <div key={`${occ.ev.id}@${occ.start.toISOString()}`} className="calendar-agenda-event">
+                    {eventChip(occ)}
+                    <div className="meta-line">
+                      {occ.ev.isAllDay ? "All day" : `${tstr(occ.start)}–${tstr(occ.end)}`}
+                      {occ.ev.location ? ` · ${occ.ev.location}` : ""}
+                      {occ.ev.certificateOffered ? " · Certificate offered" : ""}
+                    </div>
+                    {occ.ev.sourceUrl && /^https?:\\/\\//i.test(occ.ev.sourceUrl) && (
+                      <a href={occ.ev.sourceUrl} target="_blank" rel="noopener noreferrer">View event link</a>
+                    )}
+                  </div>
+                ))}
+                {dayTodos.map((todo) => todoChip(todo))}
+              </section>
+            );
+          })}
+        </section>
       )}
 
       {!loading && events.length === 0 && (

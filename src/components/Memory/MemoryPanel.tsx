@@ -16,7 +16,7 @@ import { MemoryActivity } from "./MemoryActivity";
  * The sidebar contains 7 sections. We track the active sub-section
  * in URL-style state. The overview is the default.
  */
-export function MemoryPanel() {
+export function MemoryPanel({ openRequest }: { openRequest?: { id: string } | null } = {}) {
   const nav = useMemoryNav();
   const [memory, setMemory] = useState<Memory | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -33,18 +33,11 @@ export function MemoryPanel() {
     }
   }, [nav.view, nav.memoryId, refreshKey]);
 
-  // Listen for global "open memory" events (e.g. from DOCX BlockLinkPanel).
+  // Handle the request after mounting, including repeated requests for the same item.
+  const { goDetail } = nav;
   useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent<{ memoryId: string }>).detail;
-      if (detail?.memoryId) {
-        nav.goDetail(detail.memoryId);
-      }
-    };
-    window.addEventListener("strawberry:open-memory", handler);
-    return () => window.removeEventListener("strawberry:open-memory", handler);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (openRequest) goDetail(openRequest.id);
+  }, [openRequest, goDetail]);
 
   return (
     <div className="memory-panel">

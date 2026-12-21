@@ -490,12 +490,6 @@ h1, h2, h3, h4 {
   text-overflow: ellipsis;
 }
 
-.left-rail-foot {
-  display: flex;
-  justify-content: center;
-  padding: 4px 0 2px;
-}
-
 /* ── right rail ── */
 .right-rail {
   display: flex;
@@ -2717,7 +2711,6 @@ pre.diagram-block {
 .month-cal { margin-top: 13px; }
 .month-cal-head { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.cal-grid.cal-lg { gap: 8px; }
 .cal-dow { font-size: 10px; font-weight: 750; text-transform: uppercase; color: var(--text-faint); text-align: center; padding-bottom: 3px; }
 .cal-cell {
   aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--border);
@@ -2729,10 +2722,6 @@ pre.diagram-block {
 .cal-cell:hover { transform: scale(1.08); border-color: var(--border-strong); }
 .cal-cell.done { color: #fff; font-weight: 800; box-shadow: 0 2px 10px rgba(244,63,94,0.25); }
 .cal-cell.today { border-color: var(--berry); }
-.cal-day-cell { aspect-ratio: auto; min-height: 52px; flex-direction: column; gap: 4px; }
-.cal-day-cell.selected { border-color: var(--berry); background: var(--grad-berry-soft); }
-.cal-day-cell .dots { display: flex; gap: 3px; }
-.cal-day-cell .dots i { width: 6px; height: 6px; border-radius: 99px; display: block; }
 
 /* focus */
 .focus-wrap { align-items: center; }
@@ -2757,20 +2746,6 @@ pre.diagram-block {
 .session-list li { display: flex; justify-content: space-between; font-size: 12.5px; }
 .mono { font-family: var(--font-mono); }
 .dim { color: var(--text-faint); }
-
-/* schedule */
-.agenda { display: flex; flex-direction: column; gap: 10px; }
-.day-block { display: flex; flex-direction: column; gap: 7px; }
-.day-title { margin: 4px 0 0; font-size: 13px; }
-.day-block + .day-block { border-top: 1px dashed var(--border); padding-top: 10px; }
-.agenda-row {
-  display: flex; align-items: center; gap: 11px;
-  background: var(--bg-inset); border: 1px solid var(--border);
-  border-radius: 12px; padding: 9px 13px;
-}
-.agenda-dot { width: 9px; height: 9px; border-radius: 99px; flex-shrink: 0; box-shadow: 0 0 10px currentColor; }
-.agenda-main { flex: 1; min-width: 0; }
-.agenda-main small { display: block; color: var(--text-faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ═══════════════ 🧊 FREEZE & RESUME ═══════════════ */
 .freeze-hero {
@@ -3333,36 +3308,6 @@ pre.diagram-block {
   height: 100%;
 }
 
-.left-rail-top {
-  display: flex;
-  align-items: center;
-}
-
-.left-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  color: var(--text);
-  font-weight: 640;
-  font-size: 14.5px;
-  cursor: pointer;
-  box-shadow: var(--glass-edge);
-  transition: background var(--t-fast), transform var(--t-fast);
-}
-.left-brand:hover { background: rgba(255, 255, 255, 0.18); }
-.left-brand:active { transform: scale(0.99); }
-
-.left-brand-emoji { font-size: 20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35)); }
-.left-brand-name { flex: 1; text-align: left; }
-.left-brand-burger { font-size: 18px; color: var(--text-dim); }
-
 .left-rail-inner,
 .left-rail-cards,
 .left-rail-bottom {
@@ -3442,26 +3387,6 @@ pre.diagram-block {
 .rail-card-docx .rail-card-text { color: var(--text); font-weight: 700; letter-spacing: 0.04em; }
 
 .left-rail-bottom { margin-top: auto; }
-
-.left-rail-foot {
-  display: flex;
-  align-items: center;
-  padding-top: 6px;
-}
-.left-foot-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 4px 2px;
-  font-size: 12.5px;
-  color: var(--text);
-}
-.left-foot-emoji { font-size: 18px; }
-.left-foot-text { display: flex; flex-direction: column; line-height: 1.1; }
-.left-foot-text strong { font-weight: 700; }
-.left-foot-text small { color: var(--text-faint); font-size: 10.5px; }
-.left-foot-caret { margin-left: auto; color: var(--text-dim); }
 
 /* =================================================================
    🍓 Right rail — habits + tasks
@@ -3683,10 +3608,6 @@ pre.diagram-block {
 /* responsive */
 @media (max-width: 1180px) {
   .main-area { grid-template-columns: 220px minmax(0, 1fr) 280px; }
-  .left-rail-inner .rail-nav-label,
-  .rail-card-text,
-  .left-brand-name,
-  .left-foot-text { display: none; }
 }
 @media (max-width: 900px) {
   .main-area { grid-template-columns: minmax(0, 1fr); }
@@ -5564,3 +5485,18 @@ pre.diagram-block {
   font-weight: 500;
   flex: 1;
 }
+
+/* Grouped application navigation and unified calendar agenda. */
+.rail-nav-group { display: flex; flex-direction: column; gap: 3px; }
+.rail-nav-group .rail-nav { width: 100%; }
+.rail-group-toggle { font-weight: 650; }
+.rail-group-chevron { margin-left: auto; color: var(--text-dim); }
+.rail-group-items { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; }
+.rail-group-items[hidden] { display: none; }
+.calendar-embedded .cal-toolbar .nav-tabs { flex-wrap: wrap; }
+.calendar-agenda { display: flex; flex-direction: column; gap: 16px; }
+.calendar-agenda-day + .calendar-agenda-day { border-top: 1px solid var(--border); padding-top: 14px; }
+.calendar-agenda-day h3 { margin: 0 0 8px; font-size: 14px; }
+.calendar-agenda-event { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin: 8px 0; }
+.calendar-agenda-event a { color: var(--accent); font-size: 12px; }
+.workspace-overview { display: flex; flex-direction: column; gap: 14px; }
