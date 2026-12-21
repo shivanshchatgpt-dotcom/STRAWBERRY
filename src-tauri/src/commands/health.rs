@@ -129,7 +129,7 @@ pub async fn health_report(state: State<'_, Arc<AppState>>) -> Cmd<HealthReport>
                 }
             }
             if notes.is_empty() {
-                notes.push("✅ Sab theek lag raha hai.".to_string());
+                notes.push("✅ No issues identified.".to_string());
             }
 
             Ok(HealthReport {

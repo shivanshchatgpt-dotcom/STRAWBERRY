@@ -66,7 +66,7 @@ export function PlannerView() {
       <header className="page-head">
         <div>
           <h1 className="dash-title">🗓️ Planner</h1>
-          <div className="meta-line">Habits · Focus · Schedule — pura planner ek jagah</div>
+          <div className="meta-line">Habits, focus sessions, and scheduling</div>
         </div>
         <nav className="nav-tabs">
           {(
@@ -143,9 +143,9 @@ function HabitsPanel() {
             <div className="section-label">Today's Check-ins</div>
             <p className="meta-line">
               {habits.length === 0
-                ? "Neeche se pehli habit banao"
+                ? "Create your first habit to get started."
                 : doneToday === habits.length
-                  ? "Perfect day — sab done! 🎉"
+                  ? "All habits completed for today!"
                   : `${doneToday} of ${habits.length} habits done`}
             </p>
           </div>
@@ -163,7 +163,7 @@ function HabitsPanel() {
 
       {habits.length === 0 && (
         <div className="panel pad text-dim">
-          Dashboard ke quick-add se habit banao — yahan full stats milenge.
+          Create a habit using Quick Add on the dashboard to view its progress here.
         </div>
       )}
 
@@ -472,7 +472,7 @@ function FocusPanel() {
             </div>
             <input
               className="focus-label"
-              placeholder="kis cheez pe focus? (optional)"
+              placeholder="What are you focusing on? (optional)"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
             />
@@ -611,7 +611,7 @@ function SchedulePanel() {
   }, [events]);
 
   const dayLabel = (d: Date) =>
-    dstr(d) === dstr(new Date()) ? "Today (Aaj)" : dstr(d) === dstr(addDays(new Date(), 1)) ? "Tomorrow (Kal)" :
+    dstr(d) === dstr(new Date()) ? "Today" : dstr(d) === dstr(addDays(new Date(), 1)) ? "Tomorrow" :
       d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
   const now = new Date();

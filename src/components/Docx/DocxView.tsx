@@ -317,9 +317,8 @@ export function DocxView() {
           <div className="docx-welcome">
             <h2>📄 DOCX Workspace</h2>
             <p className="text-dim">
-              Copy-paste karo kahin se bhi — tables, todo lists, code, LaTeX,
-              indented trees. Smart Paste unko typed editable blocks me convert
-              karta hai. Sab offline, sab local.
+              Paste tables, task lists, code, LaTeX, or indented trees from any
+              source. Smart Paste converts them into editable blocks locally.
             </p>
             <button className="btn primary" onClick={() => void newDoc()}>+ New document</button>
           </div>

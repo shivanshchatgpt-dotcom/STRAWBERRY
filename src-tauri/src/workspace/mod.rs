@@ -147,15 +147,15 @@ fn story_for(
     terminals: &[String],
     servers: &[DevServer],
 ) -> String {
-    let time = chrono::Local::now().format("%H:%M").to_string() + " baje";
+    let time = chrono::Local::now().format("%H:%M").to_string();
     let mut parts = Vec::new();
     match active {
         Some(a) => parts.push(format!(
-            "{time} tum {} me the — \"{}\"",
+            "At {time}, you were working in {} — \"{}\"",
             a.app,
             a.title.chars().take(80).collect::<String>()
         )),
-        None => parts.push(format!("{time} {} windows khuli thi", windows.len())),
+        None => parts.push(format!("At {time}, {} windows were open", windows.len())),
     }
     let apps: BTreeMap<String, usize> =
         windows.iter().fold(BTreeMap::new(), |mut m, w| {
@@ -167,7 +167,7 @@ fn story_for(
     }
     for b in browsers {
         parts.push(format!(
-            "{} ke {} tabs ({})",
+            "{} had {} tabs ({})",
             capitalize(&b.browser),
             b.urls.len(),
             b.urls.first().map(|u| host_of(u)).unwrap_or_default()
@@ -175,14 +175,14 @@ fn story_for(
     }
     if !terminals.is_empty() {
         parts.push(format!(
-            "terminal{} me {}",
+            "Terminal{} working directories: {}",
             if terminals.len() > 1 { "s" } else { "" },
             terminals.iter().take(2).map(|c| short_cwd(c)).collect::<Vec<_>>().join(", ")
         ));
     }
     if !servers.is_empty() {
         parts.push(format!(
-            "dev server{} port {} pe chal rahe the",
+            "Development server{} detected on ports: {}",
             if servers.len() > 1 { "s" } else { "" },
             servers.iter().map(|s| s.port.to_string()).collect::<Vec<_>>().join(", ")
         ));

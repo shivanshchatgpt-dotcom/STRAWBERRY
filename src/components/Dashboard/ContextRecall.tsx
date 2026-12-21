@@ -6,7 +6,7 @@ import { useAppStore } from "../../store/appStore";
 /**
  * 🧠 Context Recall — one click captures the whole workspace (windows,
  * browser tabs, recent pages). Come back later, hit "Load Previous Work"
- * and Strawberry tells you kaha pe the, kya kar rahe the.
+ * to review where you left off and what you were working on.
  */
 export function ContextRecall() {
   const [latest, setLatest] = useState<snap.WorkSnapshot | null>(null);
@@ -28,7 +28,7 @@ export function ContextRecall() {
       const snap = await api.captureWorkSnapshot();
       setLatest(snap);
       setDetail(snap);
-      showToast("success", "📸 Snapshot saved — pura workspace capture ho gaya");
+      showToast("success", "Workspace snapshot saved.");
     } catch (e) {
       showToast("error", typeof e === "string" ? e : String(e));
     } finally {
@@ -56,9 +56,8 @@ export function ContextRecall() {
         <div className="recall-headtext">
           <h3 className="recall-title">🧠 Context Recall</h3>
           <p className="recall-sub">
-            Ek click me pura workspace ka snapshot — apps, tabs, notes.
-            Agli baar aao aur <b>Load Previous Work</b> dabao: kaha the,
-            kya chal raha tha — sab wapas.
+            Capture your workspace, including open applications, browser tabs, and related notes.
+            Select <b>Load Previous Work</b> to review your previous context.
           </p>
         </div>
         <div className="recall-actions">
@@ -67,7 +66,7 @@ export function ContextRecall() {
             onClick={() => void capture()}
             disabled={busy}
           >
-            {busy ? <span className="spinner" /> : "📸"} {busy ? "Capturing…" : "Snapshot Lo"}
+            {busy ? <span className="spinner" /> : "📸"} {busy ? "Capturing…" : "Capture Snapshot"}
           </button>
           {latest && !detail && (
             <button className="btn" onClick={loadPrevious}>
@@ -104,7 +103,7 @@ export function ContextRecall() {
                 </div>
               ))}
               {groups.length === 0 && (
-                <p className="recall-empty">Koi window nahi mili.</p>
+                <p className="recall-empty">No open windows found.</p>
               )}
             </div>
 
@@ -125,19 +124,19 @@ export function ContextRecall() {
               ))}
               {detail.clipboardHint && (
                 <div className="recall-clip">
-                  <h4 className="recall-colhead">📋 Clipboard tha</h4>
+                  <h4 className="recall-colhead">📋 Clipboard context</h4>
                   <code>{detail.clipboardHint}</code>
                 </div>
               )}
               {detail.browsers.length === 0 && !detail.clipboardHint && (
-                <p className="recall-empty">Browser/clipboard context nahi mila.</p>
+                <p className="recall-empty">No browser or clipboard context found.</p>
               )}
             </div>
           </div>
 
           {detail.relatedNotes.length > 0 && (
             <div className="recall-related">
-              <h4 className="recall-colhead">🔗 Kyu — tumhare hi purane notes jo is context se judte hain</h4>
+              <h4 className="recall-colhead">🔗 Related notes</h4>
               <div className="recall-chips">
                 {detail.relatedNotes.map((n) => (
                   <button

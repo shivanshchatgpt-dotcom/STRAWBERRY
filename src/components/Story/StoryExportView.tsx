@@ -47,8 +47,8 @@ export function StoryExportView() {
       <section className="panel" aria-label="Story generator">
         <h3 className="panel-title">Export My Story</h3>
         <p className="text-dim" style={{ fontSize: 12.5, margin: "4px 0 10px" }}>
-          Chats, captures, tasks, habits (+ optional git commit timeline) se ek
-          ready-to-share narrative banti hai — sab kuch local, koi LLM nahi.
+          Create a shareable summary from chats, captures, tasks, habits,
+          and an optional Git commit timeline. Processing runs locally without an LLM.
         </p>
         <div className="quick-row">
           <input

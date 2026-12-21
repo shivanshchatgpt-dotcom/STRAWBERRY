@@ -254,7 +254,7 @@ export function AutonomyPanel() {
         </h4>
         {goals.length === 0 && (
           <p className="text-dim" style={{ fontSize: 11.5 }}>
-            Koi evidence-backed goal nahi — task/error/resume se derive hote hain.
+            No evidence-backed goals yet. Goals are derived from tasks, errors, and resume points.
           </p>
         )}
         <ul className="goal-list">

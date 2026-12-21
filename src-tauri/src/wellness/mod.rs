@@ -236,28 +236,28 @@ impl WellnessAgent {
             WellnessCategory::Water => WellnessReminder {
                 category: cat.to_string(),
                 title: "💧 Drink some water".to_string(),
-                message: "45 minutes of focus — thoda paani pe le boss.".to_string(),
+                message: "You have been focusing for 45 minutes. Take a moment to drink water.".to_string(),
                 emoji: "💧".to_string(),
                 duration_secs: 6,
             },
             WellnessCategory::Stretch => WellnessReminder {
                 category: cat.to_string(),
                 title: "🧍 Stand & stretch".to_string(),
-                message: "30 minutes up — utho, stretch karo, back le lo.".to_string(),
+                message: "Take a short break to stand up and stretch.".to_string(),
                 emoji: "🧍".to_string(),
                 duration_secs: 6,
             },
             WellnessCategory::Posture => WellnessReminder {
                 category: cat.to_string(),
                 title: "🪴 Posture check".to_string(),
-                message: "60 minutes — seedha baith, shoulders down, neck relaxed.".to_string(),
+                message: "Check your posture. Sit comfortably, relax your shoulders and keep your neck neutral.".to_string(),
                 emoji: "🪴".to_string(),
                 duration_secs: 5,
             },
             WellnessCategory::Eyes => WellnessReminder {
                 category: cat.to_string(),
                 title: "👁️ Eye break".to_string(),
-                message: "20-20-20 rule: 20 feet ki jagah 20 seconds tak dekho.".to_string(),
+                message: "Take a moment to look at something in the distance and rest your eyes.".to_string(),
                 emoji: "👁️".to_string(),
                 duration_secs: 5,
             },
@@ -265,13 +265,13 @@ impl WellnessAgent {
                 let now = Utc::now();
                 let hour = now.hour();
                 let (msg, title) = if hour >= 7 && hour < 10 {
-                    ("Breakfast ka time ho gaya — khaye kuch fresh.".to_string(), "🍳 Breakfast time".to_string())
+                    ("It is time for breakfast. Take a break for your meal.".to_string(), "🍳 Breakfast time".to_string())
                 } else if hour >= 13 && hour < 15 {
-                    ("Lunch ka time — dhyan se khaye, light rakhe.".to_string(), "🍱 Lunch time".to_string())
+                    ("It is time for lunch. Take a break and enjoy your meal.".to_string(), "🍱 Lunch time".to_string())
                 } else if hour >= 19 && hour < 22 {
-                    ("Dinner ka time — thoda jaldi khao, light rakhe.".to_string(), "🍽️ Dinner time".to_string())
+                    ("It is time for dinner. Take a break for your meal.".to_string(), "🍽️ Dinner time".to_string())
                 } else {
-                    ("Snack le lo ya paani pe lo — energy sustain kar.".to_string(), "🥪 Snack / hydrate".to_string())
+                    ("Take a moment to have a snack or drink some water.".to_string(), "🥪 Snack / hydrate".to_string())
                 };
                 WellnessReminder {
                     category: cat.to_string(),

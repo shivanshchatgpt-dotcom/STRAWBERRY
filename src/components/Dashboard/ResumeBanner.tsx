@@ -4,7 +4,7 @@ import type { resume } from "../../lib/api";
 import { useAppStore } from "../../store/appStore";
 
 /**
- * ⏯️ ResumeBanner — "Kal tu yahan tak pahuncha tha — continue?"
+ * ⏯️ ResumeBanner — resume unfinished work from a previous session.
  * Shows the top unfinished work with open items; dismissible.
  */
 export function ResumeBanner() {
@@ -33,7 +33,7 @@ export function ResumeBanner() {
   return (
     <section className="resume-banner" aria-label="Resume where you left off">
       <div className="resume-head">
-        <span className="resume-badge">⏯️ Continue kahan se?</span>
+        <span className="resume-badge">⏯️ Resume previous work</span>
         <button className="icon-btn resume-dismiss" title="Dismiss" onClick={dismiss}>
           ✕
         </button>
@@ -100,7 +100,7 @@ export function ResumeBanner() {
       )}
 
       {visible.length > 1 && (
-        <div className="resume-more text-dim">+{visible.length - 1} aur resume points</div>
+        <div className="resume-more text-dim">+{visible.length - 1} more resume points</div>
       )}
     </section>
   );

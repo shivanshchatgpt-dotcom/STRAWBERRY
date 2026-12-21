@@ -10,8 +10,7 @@
 //!   habit completions   → routine state
 //!   day summary chats   → the thread you were pulling
 //!
-//! Output: a short Hinglish-flavoured narrative (matching the rest of the
-//! app's tone) plus an ordered resume plan.
+//! Output: a concise narrative in English and an ordered resume plan.
 
 use serde::{Deserialize, Serialize};
 
@@ -21,8 +20,8 @@ use super::changed;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResumeNarrative {
-    /// Human summary, e.g. "Kal 11:42 PM par tum alpha project ke parser
-    /// ko debug kar rahe the. Sabse pehle: E0308 wala error clear karo."
+    /// Human-readable summary, e.g. "At 11:42 PM, you were debugging the
+    /// Alpha project parser. Start by resolving error E0308."
     pub headline: String,
     /// When the diff baseline was.
     pub since: String,
@@ -116,7 +115,7 @@ pub fn narrative(conn: &rusqlite::Connection) -> Result<ResumeNarrative, String>
         headline.push_str(&format!("Last goal on record: “{short}”."));
     }
     if headline.is_empty() {
-        headline = "Fresh start — koi pending kaam nahi mila.".to_string();
+        headline = "Fresh start — no unfinished work found.".to_string();
     }
 
     // ---- resume plan (ordered heuristics) ----

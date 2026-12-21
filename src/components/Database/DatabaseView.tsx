@@ -113,8 +113,8 @@ export function DatabaseView() {
       <section className="panel" aria-label="Capture breakdown">
         <h3 className="panel-title">📥 Ctrl+C Captures</h3>
         <p className="text-dim" style={{ fontSize: 12.5, margin: "4px 0 10px" }}>
-          Jo bhi copy karke popup me save kiya — sab yahan "🍓 Captures" root me
-          hota hai, searchable bhi.
+          Clipboard items saved through the notification appear in the Captures
+          collection and can be searched.
         </p>
         <div className="health-grid">
           {captureKinds.map((k) => (
@@ -144,8 +144,8 @@ export function DatabaseView() {
         <h3 className="panel-title">🕘 Recent captures</h3>
         {recent.length === 0 ? (
           <p className="text-dim" style={{ fontSize: 12.5 }}>
-            Koi capture nahi abhi. Ctrl+C karke popup me "Save" dabao — turant
-            yahan dikhega.
+            No captures yet. Copy an item and select Save in the notification
+            to add it here.
           </p>
         ) : (
           <ul className="result-list">

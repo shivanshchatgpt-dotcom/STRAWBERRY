@@ -1,90 +1,117 @@
-# 🍓 Strawberry
+# Strawberry
 
-> **Your laptop forgets everything. Strawberry remembers — 100% locally.**
-> Band karo, kal wapas aao, poochho *"main kya kar raha tha?"* — Strawberry batayega.
+Strawberry is a local-first desktop application for managing work context,
+personal knowledge, and daily tasks. It helps students and developers return
+to a project without rebuilding their previous workspace or searching through
+scattered notes and conversations.
 
-A local-first **desktop memory + planner** for students and developers who juggle
-50 tabs, 6 apps and 4 projects at once. Every chat, screenshot, clipboard snippet,
-window position and focus session becomes searchable, resumable memory — with
-**zero cloud, zero API keys, zero telemetry**.
+**Rust · Tauri v2 · React · TypeScript · SQLite**
 
-**Platform:** Linux · Windows · macOS (Tauri v2)
-**Stack:** Rust + React + TypeScript + SQLite (FTS5) — no LLM required for core features
+## Features
 
----
+| Feature | Purpose |
+| --- | --- |
+| Workspace snapshots | Record applications, browser context, and working directories for later review or restoration. |
+| Context recall | Reconstruct recent work and find related notes. |
+| Knowledge tree | Organize and search saved conversations, notes, code, and extracted artifacts. |
+| Clipboard inbox | Classify copied text and images, then index captures in the local database. |
+| Screen memory | Capture and index visual context with configurable filtering. |
+| Planner | Manage habits, focus sessions, tasks, and calendar events. |
+| Optional intelligence | Configure local Ollama or an external OpenAI-compatible provider. |
 
-## The pain it kills
+## Architecture
 
-Every time you sit down to work you burn 10–15 minutes re-assembling context:
-which repo, which tabs, which terminal folder, what was I even doing?
-And every evening you close the lid on all of it.
+```mermaid
+flowchart LR
+    UI[React and TypeScript] -->|Tauri IPC| App[Rust application services]
+    App --> Core[Shared Strawberry core]
+    App --> DB[(SQLite and FTS5)]
+    Daemon[Clipboard capture daemon] --> Core
+    Daemon --> DB
+```
 
-Strawberry answers the three questions nobody else does:
-**kaha tha (where) · kya kar raha tha (what) · kyu (why)** — then puts it ALL back.
+- `src/` — desktop interface, views, and client-side state.
+- `src-tauri/` — Tauri commands, memory services, workspace restoration, and local persistence.
+- `strawberry-core/` — shared deterministic extraction, search, handoff, and privacy logic.
+- `capture-daemon/` — clipboard monitoring, capture notifications, and local indexing.
 
-## ✨ Features
+The deterministic core is independent of language models. Optional AI providers
+are integrated separately so the application can operate without them.
 
-| | |
-|---|---|
-| 🧊 **Freeze & Resume** | One click freezes the whole workspace — windows *with geometry*, browser tabs, terminal directories, running dev servers. One click tomorrow restores everything. Auto-named sessions (*"🧊 ComfyUI · 16:53"*). |
-| 🧠 **Context Recall** | One-click workspace snapshot + a Hinglish story of where/what/why, linked to your own past notes. *"13:31 baje tum VS Code me the — kul 11 apps khule the…"* |
-| 📺 **Screen Memory** | Periodic screen frames indexed by perceptual hash. "That UI I saw last Tuesday" → found in seconds. Blocklist-aware, auto-delete ready. |
-| 🌳 **Knowledge Tree** | Saved AI chats / notes / imports become a tree; every item gets a deterministic Rust-generated brief — code blocks, commands, errors, URLs, decisions extracted without any LLM. FTS5 search everywhere. |
-| 📥 **Universal Inbox** | A background daemon captures clipboard notes, code snippets, URLs and errors as first-class items. Nothing lost to Ctrl+C chaos. |
-| 🗓️ **Planner** | Habits (streaks, consistency rings, day-backfill, month heatmaps), Focus timer + stopwatch with session stats, Schedule with Day / **Next 48 Hours** / Week / Calendar views. |
-| 🎨 **Liquid Glass UI** | Frosted-glass everything over an ambient strawberry field. Dark & light themes, keyboard-first (Ctrl+1..5). |
+## Run locally
 
-## 🎬 60-second demo flow
+The primary development platform is Arch Linux with KDE Plasma and Wayland.
+Other desktop platforms require separate verification of their native integrations.
 
-1. Import a few AI chats → tree + briefs appear instantly
-2. Work normally → hit **Snapshot Lo** (Context Recall) or **🧊 Freeze Now**
-3. Close everything. Even kill it.
-4. Come back tomorrow → **Load Previous Work** / **Resume**
-   → *"16:51 baje tum chat-memory-tree me the — kul 11 apps open the…"*
-   → windows, tabs and terminals walk back into place
-5. "Wo purple button wala screen dhoondo last week ka" → Screen Memory finds it
-
-## 🔒 Privacy model
-
-| Cloud service | Data sent | |
-|---|---|---|
-| Microsoft Recall / Rewind.ai | Screenshots + content to their cloud index | ❌ |
-| Notion AI / Mem | Your notes to LLM providers | ❌ |
-| **Strawberry** | **Nothing. Ever. No network calls in core features.** | ✅ |
-
-One SQLite database + plain files under your OS app-data dir. Delete the folder,
-it's gone — no account, no sync, no strings.
-
-## 🛠️ Build
+Install Node.js, a stable Rust toolchain, and the Tauri platform build
+dependencies (including WebKitGTK on Linux).
 
 ```bash
-npm install
-npm run tauri dev      # dev
-npm run tauri build    # AppImage / deb / msi / dmg
+git clone https://github.com/shivanshchatgpt-dotcom/STRAWBERRY.git
+cd STRAWBERRY
+
+npm ci
+npm run tauri dev
 ```
 
-Requirements: Node 18+, Rust stable, Linux (KDE/Wayland extras: `qdbus6`,
-`rsvg-convert` for icon regeneration), WebKitGTK dev libs.
+Build a desktop bundle for the current platform:
 
-```
-src-tauri/src/
-├── brief/        # deterministic chat briefing engine (Rust)
-├── snapshot.rs   # 🧠 Context Recall collectors (windows/tabs/clipboard/story)
-├── workspace/    # 🧊 Freeze & Resume engine
-├── screen/       # 📺 pHash screen memory + capture pipeline
-├── resume/       # ⏯️ resume points + day summaries
-├── planner       # habits · focus · schedule (SQLite)
-└── commands/     # Tauri IPC surface (~45 commands)
-
-capture-daemon/   # standalone clipboard daemon writing straight into app.db
-strawberry-core/  # shared compression crate
+```bash
+npm run tauri build
 ```
 
-## Status
+Run the optional clipboard capture daemon:
 
-Built for the Razorpay buildathon. v0.9 — release builds, demo video and
-optional local-LLM ("ask your memory" via Ollama) on the roadmap.
+```bash
+cargo run --manifest-path capture-daemon/Cargo.toml --release
+```
+
+Review the clipboard capture settings and privacy limitations before starting
+the daemon with sensitive material on your clipboard.
+
+## Development checks
+
+```bash
+npm run check:ts
+cargo test --manifest-path strawberry-core/Cargo.toml
+cargo test --manifest-path capture-daemon/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+Use an isolated test profile. Some integration tests depend on native desktop
+services, local application data, or a running Ollama instance.
+
+Use professional English for application-owned UI text, documentation, and
+new code comments. Preserve multilingual user content and language-recognition
+test cases.
+
+## Privacy and current scope
+
+Strawberry stores application data locally in SQLite and files. Core
+functionality does not require cloud AI; optional external providers can
+receive prompts when configured and used. Provider credentials are handled
+through the application's credential storage where supported.
+
+Text capture includes rule-based screening for recognized secret patterns.
+The clipboard image layout extractor is not reliable character-recognition OCR,
+and the current capture flow can persist original image pixels. The current
+notification fallback may also save a capture when desktop notifications are
+unavailable. Do not treat those mechanisms as complete secret detection or
+an encrypted vault.
+
+Workspace restoration and capture support depend on the operating system and
+available native tools. Cross-platform builds, capture privacy, and repeatable
+release testing remain active development priorities.
+
+## Project background
+
+Strawberry was originally developed for the Razorpay buildathon. The project
+continues as a local-first desktop application prototype, with a focus on
+reliable context restoration and practical memory tools.
+
+For implementation details, see the [autonomy architecture](docs/AUTONOMY.md)
+and [engineering roadmap](docs/architecture/STRAWBERRY-PLATFORM-ROADMAP.md).
 
 ---
 
-*Made with 🍓 by [@shivanshchatgpt-dotcom](https://github.com/shivanshchatgpt-dotcom) — fully offline, fully yours.*
+Maintained by [@shivanshchatgpt-dotcom](https://github.com/shivanshchatgpt-dotcom).

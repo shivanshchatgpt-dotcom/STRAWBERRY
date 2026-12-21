@@ -44,8 +44,8 @@ export function HealthLensView() {
       {!report && !busy && (
         <section className="panel">
           <p className="text-dim" style={{ fontSize: 13, lineHeight: 1.6 }}>
-            Disk space, cache bloat aur biggest home folders ka snapshot — sab
-            read-only. Kuch bhi delete nahi hota. Scan chala ke dekho.
+            Run a read-only scan of disk space, cache usage, and the largest
+            folders in your home directory. No files are deleted.
           </p>
         </section>
       )}

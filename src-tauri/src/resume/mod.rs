@@ -1,8 +1,8 @@
-//! ⏯️ Context Resume — "kahan chhoda tha, wahin se continue".
+//! ⏯️ Context Resume — continue from your last recorded activity.
 //!
 //! A resume point captures: intent (goal), last exchange, open items and
 //! context refs from a chat. `suggest_resume` ranks unfinished work so the
-//! Dashboard banner can say: "Kal tu yahan tak pahuncha tha — continue?"
+//! Dashboard banner can offer to resume the most recent unfinished work.
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};

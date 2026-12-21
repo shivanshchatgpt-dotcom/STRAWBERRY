@@ -113,9 +113,8 @@ export function ProjectsView() {
       {brain && brain.projects.length === 0 && (
         <section className="panel">
           <p className="text-dim" style={{ fontSize: 13 }}>
-            Koi project discover nahi hua. Freeze Now (workspace snapshot) chala
-            lo — VS Code folders aur terminal cwds se projects auto-detect
-            honge.
+            No projects have been detected yet. Create a workspace snapshot
+            using Freeze Now to identify projects from VS Code folders and terminal working directories.
           </p>
         </section>
       )}

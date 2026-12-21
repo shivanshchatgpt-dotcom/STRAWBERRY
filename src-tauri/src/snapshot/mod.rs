@@ -6,9 +6,8 @@
 //!   • recent Chrome pages by copying the locked History db and reading it,
 //!   • the current clipboard as a hint.
 //!
-//! `generate_story()` turns that into a deterministic Hinglish narrative —
-//! kaha pe the, kya khula tha, aur kaunse purane notes judte hain — so
-//! "load previous work" can answer without any LLM.
+//! `generate_story()` produces a deterministic English summary of the
+//! recorded workspace, open applications and related notes, without an LLM.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -351,7 +350,7 @@ pub fn chrome_recent_urls_public() -> Option<Vec<String>> {
 // Story generation + related notes
 // ---------------------------------------------------------------------------
 
-/// Deterministic narrative: kaha pe the, kya chal raha tha, kitna khula tha.
+/// Build a deterministic summary of the recorded workspace.
 pub fn generate_story(
     created_at: &str,
     active: Option<&WindowInfo>,
@@ -361,8 +360,7 @@ pub fn generate_story(
     // Display time must be the user's wall clock, not the stored UTC ISO.
     let time = chrono::Local::now()
         .format("%H:%M")
-        .to_string()
-        + " baje";
+        .to_string();
 
     let mut apps: BTreeMap<String, usize> = BTreeMap::new();
     for w in windows {
@@ -372,23 +370,23 @@ pub fn generate_story(
 
     let where_part = match active {
         Some(a) => format!(
-            "{time} tum {} me the — \"{}\"",
+            "At {time}, you were working in {} — \"{}\"",
             a.app,
             a.title.chars().take(90).collect::<String>()
         ),
-        None => format!("{time} {n} apps khule the", n = windows.len()),
+        None => format!("At {time}, {n} apps were open", n = windows.len()),
     };
 
     let mut parts = vec![where_part];
 
     if app_list.len() > 1 || (active.is_some() && windows.len() > 1) {
         parts.push(format!(
-            "kul {} apps open the: {}",
+            "{} open apps: {}",
             windows.len(),
             app_list.join(", ")
         ));
     } else if !app_list.is_empty() {
-        parts.push(format!("sirf {} focus me tha", app_list.join(", ")));
+        parts.push(format!("Only {} was in focus", app_list.join(", ")));
     }
 
     for b in browsers {
@@ -401,20 +399,20 @@ pub fn generate_story(
                     .map(|t| format!("\"{}\"", t.title.chars().take(48).collect::<String>()))
                     .collect();
                 parts.push(format!(
-                    "{} ke {} live tabs the{}",
+                    "{} had {} live tabs{}",
                     capitalize(&b.browser),
                     b.items.len(),
                     if names.is_empty() {
                         String::new()
                     } else {
-                        format!(" — jaise {}", names.join(", "))
+                        format!(" — including {}", names.join(", "))
                     }
                 ));
             }
             "history" => {
                 let domains = top_domains(&b.items, 3);
                 parts.push(format!(
-                    "{} me pichhle ghanton me {} pages khule the ({})",
+                    "{} had {} recently visited pages ({})",
                     capitalize(&b.browser),
                     b.items.len(),
                     domains.join(", ")
@@ -425,7 +423,7 @@ pub fn generate_story(
     }
 
     if !parts.iter().any(|p| p.contains("apps")) && app_list.is_empty() {
-        return format!("{time}: kuch bhi open nahi mila — shayad headless session tha.");
+        return format!("At {time}, no open applications were detected. This may have been a headless session.");
     }
     parts.join(". ") + "."
 }
@@ -457,8 +455,8 @@ fn capitalize(s: &str) -> String {
     }
 }
 
-/// WHY-links: user ke apne chats jinke titles/briefs snapshot ke tokens se
-/// milte hain (distinctive words ≥5 chars from window/tab titles).
+/// Find related notes whose titles or briefs match distinctive words
+/// of at least five characters in the snapshot's window and tab titles.
 fn related_notes(
     conn: &rusqlite::Connection,
     windows: &[WindowInfo],
@@ -612,9 +610,9 @@ SBWIN|plasmashell||0";
         }];
         let story = generate_story("2026-08-26T14:22:00Z", Some(&wins[0]), &wins, &browsers);
         assert!(story.contains("code"), "{story}");
-        // Wall-clock time (HH:MM baje), not the stored UTC slice.
-        assert!(story.contains("baje"), "{story}");
-        assert!(!story.contains("kul 2 apps open the: code, google-chrome,") || story.contains("2 live tabs"), "{story}");
+        // The narrative begins with local wall-clock time (HH:MM).
+        assert!(story.starts_with("At "), "{story}");
+        assert!(story.contains("2 open apps: code, google-chrome"), "{story}");
         assert!(story.contains("2 live tabs"), "{story}");
         assert!(story.contains("Rust Book"), "{story}");
     }

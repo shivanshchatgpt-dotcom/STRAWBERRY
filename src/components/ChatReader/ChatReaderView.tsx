@@ -194,7 +194,7 @@ function ActionItemsSection({ items }: { items: ChatArtifact[] }) {
         ))}
       </div>
       <div className="text-dim artifact-hint">
-        + Task → Dashboard ke Tasks me chala jayega
+        Select + Task to add an action item to your dashboard.
       </div>
     </>
   );

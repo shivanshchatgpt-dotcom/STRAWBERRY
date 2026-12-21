@@ -1,6 +1,6 @@
 //! 🌐 Tab tracking — visits recorded by the browser-extension-lite
 //! (a tiny fetch to the local app), grouped into sessions for
-//! "us wali tabs wapas kholo" and dead-link rescue.
+//! restoring previously visited tabs and recovering links.
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -32,7 +32,7 @@ pub fn record(conn: &rusqlite::Connection, visit: &TabVisit) -> Result<(), Strin
     Ok(())
 }
 
-/// Recent tab groups by host — the "wapas kholo" list.
+/// Recent tab groups by host, available for reopening.
 pub fn recent_groups(conn: &rusqlite::Connection, limit: usize) -> Result<Vec<TabGroup>, String> {
     let mut stmt = conn
         .prepare(

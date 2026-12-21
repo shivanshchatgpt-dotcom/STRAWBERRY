@@ -18,7 +18,7 @@ const KIND_META: Record<KindFilter, { label: string; icon: string }> = {
 
 /**
  * 📥 Universal Inbox — every clipboard capture, one place.
- * "Maine 5 jagah same cheez likhi hai" → yahan sab kuch pehle se hai.
+ * Centralizes saved clipboard items in a single searchable view.
  */
 export function InboxView() {
   const openChat = useAppStore((s) => s.openChat);
@@ -96,10 +96,10 @@ export function InboxView() {
       ) : items.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon" aria-hidden>📭</div>
-          <h3>Inbox khaali hai</h3>
+          <h3>Your inbox is empty</h3>
           <p>
-            Kuch bhi copy karo — capture daemon usse yahan save kar dega
-            (type ke hisaab se classify karke). Double-copy "sb!" se handoff packet banta hai.
+            Copy an item and save it through the capture notification. Items are
+            classified by type. To create a handoff packet, copy a chat and then copy "sb!".
           </p>
         </div>
       ) : (
